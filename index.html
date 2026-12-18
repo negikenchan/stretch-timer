@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>脚のストレッチタイマー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e8efe9; --bg2:#dce8dd; --card:#f7faf6; --card2:#eef4ec;
+    --ink:#24352b; --muted:#5d7265; --line:#c9d8ca;
+    --accent:#3e7a5c; --accent-ink:#ffffff; --accent-soft:#d8e9dc;
+    --warn-bg:#fdf0e2; --warn-line:#e3b47e; --warn-ink:#7a4a17;
+    --amber:#c47a1e; --shadow:0 18px 44px rgba(36,63,46,.14);
+    --ring-track:#d3e0d3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101a14; --bg2:#0b130e; --card:#18251c; --card2:#1d2d22;
+      --ink:#e6f0e7; --muted:#a7bdaa; --line:#2c4032;
+      --accent:#7fc49a; --accent-ink:#0e1d13; --accent-soft:#24402e;
+      --warn-bg:#33240f; --warn-line:#8a5f24; --warn-ink:#f2cf9a;
+      --amber:#e8a54b; --shadow:0 18px 44px rgba(0,0,0,.4);
+      --ring-track:#2a3d2f;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif;
+    background:
+      radial-gradient(900px 520px at 85% -10%, var(--bg2), transparent 60%),
+      var(--bg);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 28px}
+  header{margin:6px 2px 16px}
+  .kicker{font-size:.82rem;font-weight:700;letter-spacing:.14em;color:var(--accent);margin:0 0 6px}
+  h1{font-family:"Shippori Mincho",serif;font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.25;margin:0}
+  .sub{color:var(--muted);margin:8px 0 0;font-size:1rem;line-height:1.7}
+  .sub b{color:var(--ink)}
+
+  .warn{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--warn-bg);border:1.5px solid var(--warn-line);
+    border-radius:16px;padding:14px 16px;margin:0 0 18px;
+    color:var(--warn-ink);line-height:1.65;font-size:.98rem;
+  }
+  .warn .icon{flex:none;width:26px;height:26px;margin-top:2px}
+  .warn strong{font-size:1.02rem}
+
+  .layout{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+  @media (min-width:900px){
+    .layout{grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr)}
+    .timer-card{position:sticky;top:16px}
+  }
+
+  .timer-card{
+    background:var(--card);border:1px solid var(--line);border-radius:26px;
+    box-shadow:var(--shadow);padding:22px 20px 20px;text-align:center;
+    position:relative;overflow:hidden;
+  }
+  .timer-card::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:6px;
+    background:linear-gradient(90deg,var(--accent),transparent 130%);
+    opacity:.55;
+  }
+  .timer-card.flash{animation:flash .9s ease}
+  @keyframes flash{
+    0%{box-shadow:0 0 0 0 var(--accent-soft), var(--shadow)}
+    35%{box-shadow:0 0 0 14px var(--accent-soft), var(--shadow)}
+    100%{box-shadow:0 0 0 0 transparent, var(--shadow)}
+  }
+  .meta-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .step-count{font-weight:700;color:var(--muted);font-size:.95rem}
+  .sound-btn{
+    min-height:40px;padding:8px 14px;border-radius:999px;cursor:pointer;
+    border:1.5px solid var(--line);background:var(--card2);color:var(--ink);
+    font:inherit;font-weight:700;font-size:.88rem;
+  }
+  .sound-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+  .switch-banner{
+    min-height:2rem;margin:12px auto 2px;font-weight:900;font-size:1.05rem;
+    color:var(--accent);opacity:0;transform:translateY(4px);
+    transition:opacity .3s ease, transform .3s ease;
+  }
+  .switch-banner.show{opacity:1;transform:none}
+
+  .side-badge{
+    display:inline-block;margin-top:2px;padding:7px 22px;border-radius:999px;
+    background:var(--accent);color:var(--accent-ink);
+    font-size:1.35rem;font-weight:900;letter-spacing:.2em;text-indent:.2em;
+  }
+  .side-badge.both{background:var(--accent-soft);color:var(--accent)}
+  .exercise{
+    font-family:"Shippori Mincho",serif;font-weight:700;
+    font-size:clamp(2rem,8vw,3.2rem);line-height:1.3;margin:12px 0 4px;
+    overflow-wrap:anywhere;
+  }
+  .howto{color:var(--muted);font-size:1.05rem;line-height:1.75;margin:0 auto;max-width:34em;min-height:3.4em}
+
+  .ring-wrap{position:relative;width:min(280px,68vw);aspect-ratio:1;margin:10px auto 4px}
+  .ring-wrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring-track{fill:none;stroke:var(--ring-track);stroke-width:11}
+  .ring-prog{fill:none;stroke:var(--accent);stroke-width:11;stroke-linecap:round;transition:stroke .3s ease}
+  .ring-wrap.soon .ring-prog{stroke:var(--amber)}
+  .ring-center{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2px;
+  }
+  .seconds{
+    font-size:clamp(4.2rem,18vw,6rem);font-weight:900;line-height:1;
+    font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+  }
+  .ring-wrap.soon .seconds{color:var(--amber);animation:pulse 1s ease infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .sec-label{color:var(--muted);font-weight:700;font-size:.95rem}
+  .soon-label{min-height:1.5em;font-weight:900;color:var(--amber);font-size:1rem}
+
+  .next-up{
+    margin:8px auto 0;max-width:34em;background:var(--card2);
+    border:1px solid var(--line);border-radius:14px;padding:11px 14px;
+    color:var(--muted);line-height:1.6;font-size:.98rem;
+  }
+  .next-up b{color:var(--ink)}
+
+  .overall{margin:16px 2px 0;text-align:left}
+  .overall-row{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:.9rem;font-weight:700;margin-bottom:7px;flex-wrap:wrap}
+  .bar{height:10px;border-radius:999px;background:var(--ring-track);overflow:hidden}
+  .bar > div{height:100%;width:0%;border-radius:999px;background:var(--accent);transition:width .35s linear}
+
+  .controls{
+    position:fixed;left:12px;right:12px;z-index:20;margin-top:18px;
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    display:grid;grid-template-columns:1.45fr .9fr 1.1fr;gap:10px;
+    padding:10px;border-radius:22px;
+    background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);
+  }
+  @media (max-width:899px){ .wrap{padding-bottom:130px} }
+  @media (min-width:900px){
+    .controls{position:static;background:none;border:none;box-shadow:none;padding:0 2px 2px}
+  }
+  .controls button{
+    min-height:60px;border-radius:16px;cursor:pointer;font:inherit;
+    font-size:1.05rem;font-weight:900;border:1.5px solid var(--line);white-space:nowrap;
+    background:var(--card);color:var(--ink);padding:10px 6px;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .controls button svg{width:20px;height:20px;flex:none}
+  .controls .primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:1.2rem}
+  .controls button:active{transform:translateY(1px)}
+  .controls button:disabled{opacity:.45;cursor:default;transform:none}
+  button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  .list-card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:20px 18px;box-shadow:var(--shadow)}
+  .list-card h2{font-family:"Shippori Mincho",serif;font-size:1.35rem;margin:0 0 4px}
+  .list-card .hint{color:var(--muted);font-size:.9rem;margin:0 0 14px;line-height:1.6}
+  ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  ol.steps li button{
+    width:100%;display:flex;align-items:center;gap:11px;text-align:left;
+    min-height:52px;padding:9px 12px;border-radius:14px;cursor:pointer;
+    border:1.5px solid transparent;background:transparent;color:var(--ink);font:inherit;
+  }
+  ol.steps li button:hover{background:var(--card2)}
+  .num{
+    flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    background:var(--card2);border:1px solid var(--line);
+    font-size:.85rem;font-weight:900;color:var(--muted);font-variant-numeric:tabular-nums;
+  }
+  .step-main{flex:1;min-width:0}
+  .step-name{font-weight:700;line-height:1.4}
+  .step-name .side{color:var(--accent);font-weight:900}
+  .step-how{display:block;color:var(--muted);font-size:.85rem;line-height:1.5;margin-top:1px}
+  .step-sec{flex:none;font-weight:900;color:var(--muted);font-variant-numeric:tabular-nums}
+  li.done .num{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+  li.done .step-name{color:var(--muted)}
+  li.current button{background:var(--accent-soft);border-color:var(--accent)}
+  li.current .num{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+  .finish-note{color:var(--muted);line-height:1.8;margin:16px 2px 0;text-align:center;font-size:.96rem}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){
+    .timer-card.flash,.ring-wrap.soon .seconds{animation:none}
+    html{scroll-behavior:auto}
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="kicker">全身＋脚ちょい厚め</p>
+    <h1>脚のストレッチタイマー</h1>
+    <p class="sub">けんちゃん、お疲れさまです。画面を見ながら、そのまま進められるようにしました。<b id="totalLabel"></b>、無理のない範囲でどうぞ…っ。</p>
+  </header>
+
+  <div class="warn" role="note">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".4" fill="currentColor"/></svg>
+    <div>
+      <strong>反動はつけず、痛気持ちいい手前で止めてください。</strong><br>
+      強い痛み・腫れ・しびれがあるときは、すぐに中止してくださいね。
+    </div>
+  </div>
+
+  <div class="layout">
+    <section class="timer-card" id="timerCard" aria-label="タイマー">
+      <div class="meta-row">
+        <span class="step-count" id="stepCount"></span>
+        <span>
+          <button class="sound-btn" id="soundBtn" type="button" aria-pressed="false">音：オフ</button>
+          <button class="sound-btn" id="speechBtn" type="button" aria-pressed="false">読み上げ：オフ</button>
+        </span>
+      </div>
+
+      <p class="switch-banner" id="switchBanner" aria-hidden="true"></p>
+      <span class="side-badge" id="sideBadge">右</span>
+      <h2 class="exercise" id="exerciseName"></h2>
+      <p class="howto" id="howto"></p>
+
+      <div class="ring-wrap" id="ringWrap">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="ring-track" cx="100" cy="100" r="88"></circle>
+          <circle class="ring-prog" id="ringProg" cx="100" cy="100" r="88"></circle>
+        </svg>
+        <div class="ring-center">
+          <div class="seconds" id="seconds">30</div>
+          <div class="sec-label">秒</div>
+        </div>
+      </div>
+      <p class="soon-label" id="soonLabel" aria-hidden="true"></p>
+
+      <p class="next-up" id="nextUp"></p>
+
+      <div class="overall">
+        <div class="overall-row">
+          <span id="overallLabel">全体の進み具合</span>
+          <span id="remainLabel"></span>
+        </div>
+        <div class="bar" role="progressbar" aria-label="全体の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="overallBar">
+          <div id="overallFill"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="primary" id="toggleBtn" type="button"></button>
+        <button id="nextBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l9-7z"/><rect x="16" y="5" width="3" height="14" rx="1"/></svg>
+          次へ
+        </button>
+        <button id="resetBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4.5 9a8 8 0 1 1-.6 6"/><path d="M4 4v5h5"/></svg>
+          最初から
+        </button>
+      </div>
+    </section>
+
+    <section class="list-card" aria-label="種目リスト">
+      <h2>今日の流れ</h2>
+      <p class="hint">種目をタップすると、そこから始められます。終わった種目には印がつきます。開始中は、対応している端末では画面を消さないようにします。別の画面に移ると自動で一時停止します。</p>
+      <ol class="steps" id="stepList"></ol>
+      <p class="finish-note">終わったら、温かい飲み物と水分を少しどうぞ。<br>ゆっくり呼吸して、力を抜いてくださいね。</p>
+    </section>
+  </div>
+
+  <p class="sr-only" aria-live="polite" id="liveRegion"></p>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var MENU = [
+    { name:"足首まわし", sec:30, sides:["右","左"], how:"座って、足先で大きく円を描くようにゆっくり回します。" },
+    { name:"ふくらはぎ（膝まっすぐ）", sec:40, sides:["右","左"], how:"壁に手をつき、後ろ脚のかかとを床につけたまま体を前に。" },
+    { name:"ふくらはぎ（膝を少し曲げる）", sec:40, sides:["右","左"], how:"同じ姿勢で後ろ膝を軽く曲げ、奥のほうを伸ばします。" },
+    { name:"向こう脛", sec:30, sides:["右","左"], how:"椅子に座って足を少し後ろへ。足の甲を床にそっとつけます。" },
+    { name:"太もも裏", sec:40, sides:["右","左"], how:"椅子に浅く座って脚を前に伸ばし、背中を丸めず股関節から少し倒れます。" },
+    { name:"太もも前", sec:40, sides:["右","左"], how:"壁や椅子につかまり、足首を持ってかかとをお尻へ近づけます。" },
+    { name:"お尻", sec:40, sides:["右","左"], how:"仰向けで足首を反対の膝に乗せ、太もも裏を引き寄せます。" },
+    { name:"股関節の前", sec:40, sides:["右","左"], how:"片膝立ちで骨盤を少し前に送り、後ろ脚の付け根を伸ばします。膝の下にクッションを。" },
+    { name:"首・肩", sec:20, sides:["右","左"], how:"首を横にゆっくり倒し、肩の力を抜いて呼吸します。" },
+    { name:"胸", sec:30, sides:["右","左"], how:"壁に前腕をつけて体を少し反対へ向け、胸を開きます。" },
+    { name:"体側", sec:20, sides:["右","左"], how:"片手を上げて反対側へゆっくり倒れ、脇腹を伸ばします。" },
+    { name:"脚を壁に上げる", sec:120, sides:["両脚"], how:"仰向けで脚を壁に預け、力を抜いてゆっくり呼吸します。" }
+  ];
+
+  var steps = [];
+  MENU.forEach(function(item){
+    item.sides.forEach(function(side){
+      steps.push({ name:item.name, side:side, sec:item.sec, how:item.how });
+    });
+  });
+  var totalSec = steps.reduce(function(a,s){ return a + s.sec; }, 0);
+
+  function fmt(sec){
+    sec = Math.max(0, Math.ceil(sec));
+    var m = Math.floor(sec/60), s = sec%60;
+    return m + "分" + (s ? String(s).padStart(2,"0") + "秒" : "");
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+  var card=$("timerCard"), stepCount=$("stepCount"), banner=$("switchBanner"),
+      sideBadge=$("sideBadge"), exName=$("exerciseName"), howto=$("howto"),
+      secondsEl=$("seconds"), ringWrap=$("ringWrap"), ringProg=$("ringProg"),
+      soonLabel=$("soonLabel"), nextUp=$("nextUp"),
+      overallFill=$("overallFill"), overallBar=$("overallBar"), remainLabel=$("remainLabel"),
+      toggleBtn=$("toggleBtn"), nextBtn=$("nextBtn"), resetBtn=$("resetBtn"),
+      soundBtn=$("soundBtn"), speechBtn=$("speechBtn"), listEl=$("stepList"), live=$("liveRegion");
+
+  $("totalLabel").textContent = "全" + steps.length + "ステップ・合計" + fmt(totalSec);
+
+  var CIRC = 2 * Math.PI * 88;
+  ringProg.style.strokeDasharray = CIRC;
+  ringProg.style.strokeDashoffset = 0;
+
+  // Build step list
+  var listItems = steps.map(function(s, i){
+    var li = document.createElement("li");
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("aria-label", (i+1) + "番目 " + s.side + " " + s.name + " " + s.sec + "秒から始める");
+    btn.innerHTML =
+      '<span class="num">' + (i+1) + '</span>' +
+      '<span class="step-main"><span class="step-name"><span class="side">' + s.side + '</span>　' + s.name + '</span>' +
+      '<span class="step-how">' + s.how + '</span></span>' +
+      '<span class="step-sec">' + s.sec + '秒</span>';
+    btn.addEventListener("click", function(){ jumpTo(i); });
+    li.appendChild(btn);
+    listEl.appendChild(li);
+    return li;
+  });
+
+  var idx = 0;              // current step
+  var remain = steps[0].sec; // seconds left in current step (float)
+  var state = "ready";       // ready | running | paused | finished
+  var endAt = 0;             // timestamp when current step ends (running)
+  var rafId = null;
+  var soundOn = false;
+  var speechOn = false;
+  var audioCtx = null;
+  var wakeLock = null;
+  var bannerTimer = null;
+
+  var ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  var ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';
+
+  function elapsedBefore(i){
+    var t = 0;
+    for (var k=0;k<i;k++) t += steps[k].sec;
+    return t;
+  }
+
+  function render(){
+    var s = steps[Math.min(idx, steps.length-1)];
+    if (state === "finished"){
+      stepCount.textContent = "全" + steps.length + "ステップ完了";
+      sideBadge.textContent = "おわり";
+      sideBadge.classList.add("both");
+      exName.textContent = "お疲れさまでした";
+      howto.textContent = "温かい飲み物と水分を少しどうぞ。ゆっくり休んでくださいね…っ。";
+      secondsEl.textContent = "0";
+      ringProg.style.strokeDashoffset = CIRC;
+      ringWrap.classList.remove("soon");
+      soonLabel.textContent = "";
+      nextUp.innerHTML = "もう一度やるときは、<b>最初から</b>を押してください。";
+      overallFill.style.width = "100%";
+      overallBar.setAttribute("aria-valuenow","100");
+      remainLabel.textContent = "残り 0秒";
+    } else {
+      stepCount.textContent = (idx+1) + " / " + steps.length + " ステップ";
+      sideBadge.textContent = s.side;
+      sideBadge.classList.toggle("both", s.side === "両脚");
+      exName.textContent = s.name;
+      howto.textContent = s.how;
+      var shown = Math.ceil(remain);
+      secondsEl.textContent = shown;
+      var frac = Math.max(0, Math.min(1, remain / s.sec));
+      ringProg.style.strokeDashoffset = CIRC * (1 - frac);
+      var soon = state === "running" && remain <= 3.05 && remain > 0;
+      ringWrap.classList.toggle("soon", soon);
+      soonLabel.textContent = soon ? "まもなく切り替えです" : "";
+      if (idx + 1 < steps.length){
+        var n = steps[idx+1];
+        nextUp.innerHTML = "次は <b>" + n.side + "・" + n.name + "</b>（" + n.sec + "秒）";
+      } else {
+        nextUp.innerHTML = "これが<b>最後のステップ</b>です。ゆっくり呼吸をどうぞ。";
+      }
+      var done = elapsedBefore(idx) + (s.sec - remain);
+      var pct = Math.round(done / totalSec * 100);
+      overallFill.style.width = pct + "%";
+      overallBar.setAttribute("aria-valuenow", String(pct));
+      remainLabel.textContent = "全体の残り 約" + fmt(totalSec - done);
+    }
+
+    if (state === "running"){
+      toggleBtn.innerHTML = ICON_PAUSE + "一時停止";
+    } else if (state === "paused"){
+      toggleBtn.innerHTML = ICON_PLAY + "再開";
+    } else if (state === "finished"){
+      toggleBtn.innerHTML = ICON_PLAY + "もう一度";
+    } else {
+      toggleBtn.innerHTML = ICON_PLAY + "開始";
+    }
+    nextBtn.disabled = state === "finished";
+
+    listItems.forEach(function(li, i){
+      li.classList.toggle("done", state === "finished" || i < idx);
+      li.classList.toggle("current", state !== "finished" && i === idx);
+      var num = li.querySelector(".num");
+      num.textContent = (state === "finished" || i < idx) ? "✓" : String(i+1);
+    });
+  }
+
+  function showBanner(text){
+    banner.textContent = text;
+    banner.classList.add("show");
+    card.classList.remove("flash");
+    void card.offsetWidth; // restart animation
+    card.classList.add("flash");
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function(){ banner.classList.remove("show"); }, 2600);
+  }
+
+  function beep(freq, delay){
+    if (!soundOn || !audioCtx) return;
+    var t = audioCtx.currentTime + (delay || 0);
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.16, t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 0.6);
+  }
+
+  function speak(text){
+    if (!speechOn || !("speechSynthesis" in window)) return;
+    try{
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "ja-JP";
+      u.rate = 1.0;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  function stopSpeech(){
+    if ("speechSynthesis" in window){
+      try{ window.speechSynthesis.cancel(); }catch(e){}
+    }
+  }
+  function requestWakeLock(){
+    if (!("wakeLock" in navigator) || wakeLock) return;
+    navigator.wakeLock.request("screen").then(function(lock){
+      wakeLock = lock;
+      lock.addEventListener("release", function(){ wakeLock = null; });
+    }).catch(function(){});
+  }
+  function releaseWakeLock(){
+    if (wakeLock){
+      var lock = wakeLock; wakeLock = null;
+      lock.release().catch(function(){});
+    }
+  }
+
+  function announceSwitch(){
+    var s = steps[idx];
+    showBanner("切り替えました：" + s.side + "・" + s.name);
+    live.textContent = s.side + "、" + s.name + "、" + s.sec + "秒。" + s.how;
+    if (navigator.vibrate) navigator.vibrate(120);
+    beep(880, 0);
+    speak(s.side + "、" + s.name + "、" + s.sec + "秒");
+  }
+
+  function tick(){
+    if (state !== "running") return;
+    remain = (endAt - Date.now()) / 1000;
+    if (remain <= 0){
+      advance(true);
+      return;
+    }
+    render();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startRunning(){
+    state = "running";
+    requestWakeLock();
+    endAt = Date.now() + remain * 1000;
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tick);
+    render();
+  }
+
+  function advance(auto){
+    if (idx + 1 >= steps.length){
+      state = "finished";
+      remain = 0;
+      cancelAnimationFrame(rafId);
+      showBanner("お疲れさまでした");
+      live.textContent = "ストレッチが終わりました。お疲れさまでした。";
+      if (navigator.vibrate) navigator.vibrate([120, 80, 200]);
+      beep(880, 0); beep(1174, 0.25);
+      releaseWakeLock();
+      speak("お疲れさまでした");
+      render();
+      return;
+    }
+    idx += 1;
+    remain = steps[idx].sec;
+    if (state === "running"){
+      endAt = Date.now() + remain * 1000;
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(tick);
+    }
+    if (auto) announceSwitch();
+    render();
+  }
+
+  function jumpTo(i){
+    idx = i;
+    remain = steps[idx].sec;
+    if (state === "finished" || state === "ready") state = "paused";
+    if (state === "running"){
+      endAt = Date.now() + remain * 1000;
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(tick);
+    }
+    showBanner(steps[idx].side + "・" + steps[idx].name + "から");
+    live.textContent = steps[idx].side + "、" + steps[idx].name + "、" + steps[idx].sec + "秒。";
+    render();
+    card.scrollIntoView({ behavior:"smooth", block:"start" });
+  }
+
+  toggleBtn.addEventListener("click", function(){
+    if (soundOn && audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    if (state === "running"){
+      remain = Math.max(0, (endAt - Date.now()) / 1000);
+      state = "paused";
+      cancelAnimationFrame(rafId);
+      releaseWakeLock();
+      stopSpeech();
+      render();
+    } else if (state === "finished"){
+      idx = 0;
+      remain = steps[0].sec;
+      showBanner("最初から：" + steps[0].side + "・" + steps[0].name);
+      speak(steps[0].side + "、" + steps[0].name + "、" + steps[0].sec + "秒");
+      startRunning();
+    } else {
+      if (state === "ready"){
+        showBanner("はじめます：" + steps[idx].side + "・" + steps[idx].name);
+        live.textContent = steps[idx].side + "、" + steps[idx].name + "、" + steps[idx].sec + "秒。" + steps[idx].how;
+        speak(steps[idx].side + "、" + steps[idx].name + "、" + steps[idx].sec + "秒");
+      }
+      startRunning();
+    }
+  });
+
+  nextBtn.addEventListener("click", function(){
+    if (state === "finished") return;
+    if (state === "ready") state = "paused";
+    advance(false);
+    if (state !== "finished"){
+      showBanner("次へ：" + steps[idx].side + "・" + steps[idx].name);
+      live.textContent = steps[idx].side + "、" + steps[idx].name + "、" + steps[idx].sec + "秒。";
+      if (state === "running") speak(steps[idx].side + "、" + steps[idx].name + "、" + steps[idx].sec + "秒");
+    }
+  });
+
+  resetBtn.addEventListener("click", function(){
+    cancelAnimationFrame(rafId);
+    idx = 0;
+    remain = steps[0].sec;
+    state = "ready";
+    releaseWakeLock();
+    stopSpeech();
+    banner.classList.remove("show");
+    live.textContent = "最初に戻りました。";
+    render();
+  });
+
+  soundBtn.addEventListener("click", function(){
+    soundOn = !soundOn;
+    soundBtn.setAttribute("aria-pressed", String(soundOn));
+    soundBtn.textContent = soundOn ? "音：オン" : "音：オフ";
+    if (soundOn){
+      if (!audioCtx){
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      beep(880, 0);
+    }
+  });
+
+  speechBtn.addEventListener("click", function(){
+    speechOn = !speechOn;
+    speechBtn.setAttribute("aria-pressed", String(speechOn));
+    speechBtn.textContent = speechOn ? "読み上げ：オン" : "読み上げ：オフ";
+    if (speechOn){
+      var s = steps[Math.min(idx, steps.length-1)];
+      speak(state === "finished" ? "お疲れさまでした" : s.side + "、" + s.name + "、" + s.sec + "秒");
+    } else {
+      stopSpeech();
+    }
+  });
+
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden && state === "running"){
+      // Like the workout timer: pause when the screen is left, so a
+      // locked phone does not silently eat into a stretch.
+      remain = Math.max(0, (endAt - Date.now()) / 1000);
+      state = "paused";
+      cancelAnimationFrame(rafId);
+      releaseWakeLock();
+      stopSpeech();
+      showBanner("一時停止しました");
+      render();
+    } else if (!document.hidden && state === "running"){
+      requestWakeLock();
+      remain = (endAt - Date.now()) / 1000;
+      if (remain <= 0) advance(true); else render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
